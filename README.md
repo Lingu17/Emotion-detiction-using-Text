@@ -1,92 +1,109 @@
-# Emotion Detection from Text
+<p align="center">
+  <img src="docs/assets/readme-hero.svg" alt="Emotion Detector — Type a sentence. Read its emotions. Write, classify, rank, visualize." width="1200" />
+</p>
 
-This repository provides a simple and effective way to detect emotions in text using machine learning or natural language processing techniques. The goal is to analyze sentences or paragraphs and determine the emotional tone—such as happiness, sadness, anger, or surprise—expressed by the writer.
+<p align="center">
+  <strong>Emotion detection from text with a transformer model.</strong><br />
+  Paste any sentence and see how strongly it expresses anger, disgust, fear, joy, sadness, surprise or a neutral tone.
+</p>
 
-## Features
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-Streamlit-FF4B4B?style=flat-square" alt="Python and Streamlit" />
+  <img src="https://img.shields.io/badge/Model-DistilRoBERTa-FFD21E?style=flat-square" alt="DistilRoBERTa" />
+  <img src="https://img.shields.io/badge/Hugging%20Face-Transformers-FF9D00?style=flat-square" alt="Hugging Face Transformers" />
+  <img src="https://img.shields.io/badge/Charts-Altair-1F77B4?style=flat-square" alt="Altair charts" />
+</p>
 
-- Detects multiple emotions from user-provided text
-- Easy-to-use interface or API (depending on implementation)
-- Can be trained or fine-tuned on custom datasets
-- Supports English (extendable to other languages)
-
-## How It Works
-
-The system takes a piece of text as input and analyzes it using a pre-trained machine learning or deep learning model. It outputs the most likely emotion(s) associated with the text. You can use it to analyze tweets, chat messages, reviews, or any other form of written communication.
-
-## Getting Started
-
-### Prerequisites
-
-- Python 3.7 or higher
-- pip (Python package installer)
-
-### Installation
-
-1. Clone this repository:
-
-   https://github.com/Lingu17/Emotion-detiction-using-Text.git
-
-2. Install required dependencies:
-
-    ```bash
-    pip install -r requirements.txt
-    ```
-
-### Usage
-
-You can use the model in two main ways:
-
-#### 1. Command-Line Interface
-
-```bash
-python detect_emotion.py "I am so excited about the concert tonight!"
-```
-This will print the detected emotion(s) for your input text.
-
-#### 2. As a Python Module
-
-```python
-from emotion_detector import detect_emotion
-
-text = "I'm feeling a bit down today."
-emotion = detect_emotion(text)
-print(f"Detected emotion: {emotion}")
-```
-
-### Example Output
-
-```
-Input: "I'm thrilled to see you!"
-Detected emotion: Joy
-```
-
-## Training & Customization
-
-If you want to train the model with your own data:
-
-1. Prepare your dataset (CSV or JSON) with text and labeled emotions.
-2. Follow the instructions in `train_model.md` (see file for details).
-3. Replace the pre-trained model with your custom-trained model.
-
-## Applications
-
-- Social media analysis
-- Customer feedback
-- Chatbots and virtual assistants
-- Mental health monitoring
-
-## Contributing
-
-Contributions are welcome! Please open issues or submit pull requests to help improve this project.
-
-## License
-
-This project is licensed under the MIT License.
-
-## Contact
-
-For questions or suggestions, open an issue or reach out to lingrajmalipatil17@gmail.com.
+<p align="center">
+  <a href="#the-product">Product</a> ·
+  <a href="#engineering-decisions">Engineering</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="#run-locally">Run locally</a> ·
+  <a href="#creator">Creator</a>
+</p>
 
 ---
 
-*Detecting emotions in text helps us understand human communication better. Let’s make technology a bit more empathetic!*
+## The product
+
+Text rarely carries just one emotion. A product review can be mostly joy with a little surprise; a support ticket can mix anger and fear. A single positive/negative label hides that.
+
+**Emotion Detector scores all seven emotions at once and ranks them.** It runs the [`j-hartmann/emotion-english-distilroberta-base`](https://huggingface.co/j-hartmann/emotion-english-distilroberta-base) model through a Hugging Face pipeline and shows every score in a table and a bar chart.
+
+| Capability | What you can do |
+| :--- | :--- |
+| **Seven-emotion scoring** | Get a confidence score for anger, disgust, fear, joy, neutral, sadness and surprise. |
+| **Ranked results** | Emotions are sorted by confidence and shown with an emoji label. |
+| **Visual comparison** | An Altair bar chart compares the scores at a glance. |
+| **Instant reuse** | The model loads once per session and is cached, so later analyses are fast. |
+| **Input checks** | Empty input shows a warning; model errors are reported instead of crashing the app. |
+
+### A workflow you can follow
+
+**Type text → transformer pipeline → seven scores → ranked table → bar chart**
+
+Typical uses: analyzing reviews, survey answers, chat messages or social media posts.
+
+## Engineering decisions
+
+| Engineering problem | Implementation | Inspect the code |
+| :--- | :--- | :--- |
+| Loading a transformer on every click is slow | `@st.cache_resource` loads the pipeline once and reuses it. | [`emotion_app.py`](emotion_app.py) |
+| One label hides mixed emotions | The pipeline returns all class scores, not just the top one, and every score is displayed. | [`emotion_app.py`](emotion_app.py) |
+| Raw labels are hard to scan | Labels are mapped to emojis, scores rounded to four decimals and sorted descending. | [`emotion_app.py`](emotion_app.py) |
+
+## Architecture
+
+```mermaid
+flowchart LR
+    U[Streamlit text area] --> P[Hugging Face pipeline<br/>text-classification]
+    P --> M[DistilRoBERTa<br/>emotion model]
+    M --> S[7 emotion scores]
+    S --> T[Ranked table]
+    S --> C[Altair bar chart]
+```
+
+| Layer | Technology |
+| :--- | :--- |
+| App | Streamlit |
+| Model | `j-hartmann/emotion-english-distilroberta-base` via Hugging Face Transformers |
+| Data & charts | pandas, Altair |
+
+<details>
+<summary><strong>Scope and known limitations</strong></summary>
+
+- The model is trained on English text; other languages give unreliable scores.
+- Sarcasm and context outside the sentence are hard for any sentence-level classifier.
+- The first run downloads the model (a few hundred MB) and needs an internet connection.
+- `requirements.txt` is currently empty, so install the packages explicitly as shown below.
+
+</details>
+
+## Run locally
+
+```bash
+git clone https://github.com/Lingu17/Emotion-detiction-using-Text.git
+cd Emotion-detiction-using-Text
+python -m venv venv
+source venv/bin/activate          # Windows: venv\Scripts\activate
+pip install streamlit transformers torch pandas altair
+streamlit run emotion_app.py
+```
+
+Streamlit opens the app at [http://localhost:8501](http://localhost:8501).
+
+## Project map
+
+```text
+Emotion-detiction-using-Text/
+├── emotion_app.py      Streamlit UI, cached model, scoring and charts
+└── requirements.txt    (empty; see Run locally for the packages)
+```
+
+## Creator
+
+**Lingraj Malipatil** · [GitHub @Lingu17](https://github.com/Lingu17) · [LinkedIn](https://www.linkedin.com/in/lingraj-malipatil-a2735a241/)
+
+---
+
+<p align="center"><strong>Emotion Detector</strong><br />Type a sentence. Read its emotions.</p>
