@@ -31,3 +31,28 @@ def test_clean_input_strips_and_caps_length():
     assert clean_input("  hi  ") == "hi"
     assert clean_input(None) == ""
     assert len(clean_input("x" * (MAX_CHARS + 50))) == MAX_CHARS
+
+
+from emotion_core import EMOTIONS, average_scores, dominant, split_sentences, text_stats, to_score_dict  # noqa: E402
+
+
+def test_split_sentences():
+    assert split_sentences("Hi there. How are you? Great!\nBye") == ["Hi there.", "How are you?", "Great!", "Bye"]
+    assert split_sentences("") == []
+
+
+def test_score_dict_has_every_emotion():
+    d = to_score_dict(FLAT)
+    assert set(d) == set(EMOTIONS)
+    assert d["joy"] == 0.7 and d["anger"] == 0.0
+    assert dominant(d) == ("joy", 0.7)
+
+
+def test_average_scores():
+    avg = average_scores([{"joy": 1.0}, {"joy": 0.0, "fear": 1.0}])
+    assert avg["joy"] == 0.5 and avg["fear"] == 0.5
+
+
+def test_text_stats():
+    s = text_stats("Wow! Really? Yes.")
+    assert s == {"characters": 17, "words": 3, "sentences": 3, "exclamations": 1, "questions": 1}

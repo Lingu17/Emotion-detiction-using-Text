@@ -4,7 +4,7 @@
 
 <p align="center">
   <strong>Emotion detection from text with a transformer model.</strong><br />
-  Paste any sentence and see how strongly it expresses anger, disgust, fear, joy, sadness, surprise or a neutral tone.
+  Score anger, disgust, fear, joy, sadness, surprise and neutral tone in any English text, follow the emotional arc sentence by sentence, or score a whole CSV at once.
 </p>
 
 <p align="center">
@@ -28,21 +28,26 @@
 
 Text rarely carries just one emotion. A product review can be mostly joy with a little surprise; a support ticket can mix anger and fear. A single positive/negative label hides that.
 
-**Emotion Detector scores all seven emotions at once and ranks them.** It runs the [`j-hartmann/emotion-english-distilroberta-base`](https://huggingface.co/j-hartmann/emotion-english-distilroberta-base) model through a Hugging Face pipeline and shows every score in a table and a bar chart.
+**Emotion Detector scores all seven emotions at once, shows how they change across a text, and scales to a whole file of messages.** It runs the [`j-hartmann/emotion-english-distilroberta-base`](https://huggingface.co/j-hartmann/emotion-english-distilroberta-base) model through a Hugging Face pipeline inside a clean Streamlit app.
 
 | Capability | What you can do |
 | :--- | :--- |
 | **Seven-emotion scoring** | Get a confidence score for anger, disgust, fear, joy, neutral, sadness and surprise. |
-| **Ranked results** | Emotions are sorted by confidence and shown with an emoji label. |
-| **Visual comparison** | An Altair bar chart compares the scores at a glance. |
-| **Instant reuse** | The model loads once per session and is cached, so later analyses are fast. |
-| **Input checks** | Empty input shows a warning; model errors are reported instead of crashing the app. |
+| **Dominant emotion card** | The strongest emotion is highlighted with its emoji and confidence. |
+| **Ranked table and chart** | Every score in a sorted table with progress bars and a colour-coded bar chart. |
+| **Emotional arc** | Long text is split into sentences and each one is scored, so you can see where the mood shifts. |
+| **Batch CSV scoring** | Upload a CSV (reviews, survey answers, chat logs), pick the text column and score up to 1,000 rows. |
+| **Distribution overview** | A donut chart of dominant emotions and the average score per emotion across the file. |
+| **Downloads** | Export batch results with per-emotion scores, or your session history, as CSV. |
+| **Session history** | Every text you analyze is kept for the session so you can compare them. |
+| **Examples and text stats** | Ready-made examples, plus word, sentence, `!` and `?` counts. |
+| **Fast and safe input** | The model loads once and is cached; input is trimmed, capped at 2,000 characters and batched. |
 
 ### A workflow you can follow
 
-**Type text → transformer pipeline → seven scores → ranked table → bar chart**
+**Paste a customer email → see "fear 62%" overall → the arc shows the last sentence turns to joy → upload last month's tickets as CSV → download the scored file**
 
-Typical uses: analyzing reviews, survey answers, chat messages or social media posts.
+Typical uses: triaging support tickets, analysing reviews and survey answers, checking the tone of a message before sending it.
 
 ## Engineering decisions
 
@@ -50,10 +55,10 @@ Typical uses: analyzing reviews, survey answers, chat messages or social media p
 | :--- | :--- | :--- |
 | Loading a transformer on every click is slow | `@st.cache_resource` loads the pipeline once and reuses it across sessions. | [`emotion_app.py`](emotion_app.py) |
 | One label hides mixed emotions | The pipeline runs with `top_k=None`, so every class score is returned and displayed. | [`emotion_app.py`](emotion_app.py) |
-| Pipeline output shape differs across Transformers versions | `normalize_predictions` accepts both the flat and the nested result shape. | [`emotion_core.py`](emotion_core.py) |
-| Raw labels are hard to scan | Labels are mapped to emojis, scores rounded to four decimals and sorted descending; the dominant emotion is highlighted. | [`emotion_core.py`](emotion_core.py) |
-| Very long input slows the model | Input is trimmed and capped at 2,000 characters and tokenized with truncation. | [`emotion_core.py`](emotion_core.py) |
-| UI-free logic should be testable | Ranking and input cleaning live in a plain module covered by pytest, without downloading the model. | [`tests/`](tests/) |
+| Pipeline output shape differs between one text (`[[...]]`) and a batch | `normalize_predictions` and `to_score_dict` accept both shapes and always return all seven emotions. | [`emotion_core.py`](emotion_core.py) |
+| Scoring sentences or CSV rows one by one is slow | Texts are sent to the model in batches (`batch_size=16`) with truncation. | [`emotion_app.py`](emotion_app.py) |
+| Colours must mean the same thing on every chart | One fixed emotion → colour scale is shared by all charts. | [`emotion_app.py`](emotion_app.py) |
+| UI-free logic should be testable | Sentence splitting, ranking, averaging and stats live in a plain module covered by pytest, without downloading the model. | [`emotion_core.py`](emotion_core.py), [`tests/`](tests/) |
 
 ## Architecture
 
@@ -68,7 +73,7 @@ flowchart LR
 
 | Layer | Technology |
 | :--- | :--- |
-| App | Streamlit |
+| App | Streamlit (light theme) |
 | Model | `j-hartmann/emotion-english-distilroberta-base` via Hugging Face Transformers |
 | Data & charts | pandas, Altair |
 
@@ -105,8 +110,9 @@ python -m pytest
 
 ```text
 Emotion-detiction-using-Text/
-├── emotion_app.py          Streamlit UI, cached model, table and chart
-├── emotion_core.py         Prediction normalizing, ranking, input cleaning
+├── emotion_app.py          Streamlit UI: analyze, emotional arc, batch CSV, history
+├── emotion_core.py         Normalizing, ranking, sentence splitting, averages, stats
+├── .streamlit/config.toml  Light theme
 ├── tests/                  pytest suite for emotion_core
 ├── requirements.txt        Runtime dependencies
 └── requirements-dev.txt    Test dependencies

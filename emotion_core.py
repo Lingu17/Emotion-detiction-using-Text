@@ -52,3 +52,49 @@ def rank_emotions(predictions: Iterable[Mapping]) -> list[dict]:
 def clean_input(text: str | None) -> str:
     """Strip whitespace and cap the length sent to the model."""
     return (text or "").strip()[:MAX_CHARS]
+
+
+EMOTIONS = list(EMOJI_MAP)
+
+_SENTENCE_RE = None
+
+
+def split_sentences(text: str, max_sentences: int = 40) -> list[str]:
+    """Split text into sentences on ., ! and ? (keeping short fragments together)."""
+    import re
+
+    global _SENTENCE_RE
+    if _SENTENCE_RE is None:
+        _SENTENCE_RE = re.compile(r"(?<=[.!?])\s+|\n+")
+    parts = [p.strip() for p in _SENTENCE_RE.split(text or "") if p and p.strip()]
+    return parts[:max_sentences]
+
+
+def to_score_dict(predictions) -> dict:
+    """{'joy': 0.7, ...} with every known emotion present."""
+    scores = {e: 0.0 for e in EMOTIONS}
+    for p in normalize_predictions(predictions):
+        scores[p["label"]] = p["score"]
+    return scores
+
+
+def average_scores(score_dicts: list[dict]) -> dict:
+    if not score_dicts:
+        return {e: 0.0 for e in EMOTIONS}
+    return {e: sum(d.get(e, 0.0) for d in score_dicts) / len(score_dicts) for e in EMOTIONS}
+
+
+def dominant(scores: dict) -> tuple[str, float]:
+    label = max(scores, key=scores.get)
+    return label, scores[label]
+
+
+def text_stats(text: str) -> dict:
+    words = (text or "").split()
+    return {
+        "characters": len(text or ""),
+        "words": len(words),
+        "sentences": len(split_sentences(text)),
+        "exclamations": (text or "").count("!"),
+        "questions": (text or "").count("?"),
+    }
