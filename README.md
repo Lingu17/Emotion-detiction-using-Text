@@ -24,6 +24,16 @@
 
 ---
 
+## About
+
+A Streamlit app that reads the emotions in English text. It scores seven emotions (anger, disgust, fear, joy, sadness, surprise and neutral) for a sentence, follows the emotional arc sentence by sentence through a longer text, and scores a whole CSV of reviews or messages at once.
+
+It also helps with everyday writing and well-being. A tone check flags ALL-CAPS, repeated exclamation marks and blaming words before you send a message, and suggests softer wording. Compare two drafts to see which reads calmer, see which words drive a result, keep a private mood journal with streaks and weekly summaries, and analyse an exported WhatsApp chat to see each person's tone and which messages still need a reply.
+
+**Who it's for:** anyone who wants to check the tone of a message, support teams reading customer feedback, and students learning NLP.
+
+**Note:** this is a text classifier, not a diagnosis. Every analysis ends with a reflection prompt and a short note on where to find support.
+
 ## The product
 
 Text rarely carries just one emotion. A product review can be mostly joy with a little surprise; a support ticket can mix anger and fear. A single positive/negative label hides that.
