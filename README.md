@@ -43,9 +43,30 @@ Text rarely carries just one emotion. A product review can be mostly joy with a 
 | **Examples and text stats** | Ready-made examples, plus word, sentence, `!` and `?` counts. |
 | **Fast and safe input** | The model loads once and is cached; input is trimmed, capped at 2,000 characters and batched. |
 
+### Everyday tools
+
+Ten tools that put emotion scores to use in daily life:
+
+| # | Tool | What it does |
+| :--- | :--- | :--- |
+| 1 | **Tone check** | Before you send a message: a calm / check / heated verdict, its negative tone, and why (ALL-CAPS, `!!`, "you always / you never" blame, absolutes). |
+| 2 | **Softer wording** | Suggested swaps for phrases that read as harsh ("unacceptable" → "not what I expected"). |
+| 3 | **Compare two drafts** | Score two versions of a message side by side and see which one sounds calmer. |
+| 4 | **Why this emotion?** | Removes one word at a time to show which words drive the result (texts up to 60 words). |
+| 5 | **Mood journal** | Write a daily entry; each one is scored and dated. Download it as CSV and load it back next time. |
+| 6 | **Mood trend** | A day-by-day chart of negative tone, coloured by the day's dominant emotion. |
+| 7 | **Streak & weekly summary** | Days in a row with an entry, and how this week compares with the last. |
+| 8 | **Reflection prompt** | A short journaling question matched to the detected emotion, with a gentle support note. |
+| 9 | **Chat analysis** | Paste a group chat, support thread or WhatsApp export: mood per speaker, a message-by-message tone chart and the messages that need a reply first. |
+| 10 | **Review highlights** | In batch mode, the most negative rows to read first and the happiest ones to quote. |
+
+Also: a Markdown report of any analysis, and search and emotion filters in History. The logic is in [`daily_tools.py`](daily_tools.py) and tested without the model.
+
 ### A workflow you can follow
 
 **Paste a customer email → see "fear 62%" overall → the arc shows the last sentence turns to joy → upload last month's tickets as CSV → download the scored file**
+
+**Draft a reply → Tone check says "heated" → swap the flagged phrases → compare both drafts → send the calmer one → log how the day went in the Mood journal**
 
 Typical uses: triaging support tickets, analysing reviews and survey answers, checking the tone of a message before sending it.
 
@@ -110,10 +131,11 @@ python -m pytest
 
 ```text
 Emotion-detiction-using-Text/
-├── emotion_app.py          Streamlit UI: analyze, emotional arc, batch CSV, history
+├── emotion_app.py          Streamlit UI: analyze, tone check, journal, chat, batch CSV, history
 ├── emotion_core.py         Normalizing, ranking, sentence splitting, averages, stats
+├── daily_tools.py          Tone check, word influence, drafts, chat, journal, prompts, report
 ├── .streamlit/config.toml  Light theme
-├── tests/                  pytest suite for emotion_core
+├── tests/                  pytest suites for emotion_core and daily_tools
 ├── requirements.txt        Runtime dependencies
 └── requirements-dev.txt    Test dependencies
 ```
