@@ -48,9 +48,12 @@ Typical uses: analyzing reviews, survey answers, chat messages or social media p
 
 | Engineering problem | Implementation | Inspect the code |
 | :--- | :--- | :--- |
-| Loading a transformer on every click is slow | `@st.cache_resource` loads the pipeline once and reuses it. | [`emotion_app.py`](emotion_app.py) |
-| One label hides mixed emotions | The pipeline returns all class scores, not just the top one, and every score is displayed. | [`emotion_app.py`](emotion_app.py) |
-| Raw labels are hard to scan | Labels are mapped to emojis, scores rounded to four decimals and sorted descending. | [`emotion_app.py`](emotion_app.py) |
+| Loading a transformer on every click is slow | `@st.cache_resource` loads the pipeline once and reuses it across sessions. | [`emotion_app.py`](emotion_app.py) |
+| One label hides mixed emotions | The pipeline runs with `top_k=None`, so every class score is returned and displayed. | [`emotion_app.py`](emotion_app.py) |
+| Pipeline output shape differs across Transformers versions | `normalize_predictions` accepts both the flat and the nested result shape. | [`emotion_core.py`](emotion_core.py) |
+| Raw labels are hard to scan | Labels are mapped to emojis, scores rounded to four decimals and sorted descending; the dominant emotion is highlighted. | [`emotion_core.py`](emotion_core.py) |
+| Very long input slows the model | Input is trimmed and capped at 2,000 characters and tokenized with truncation. | [`emotion_core.py`](emotion_core.py) |
+| UI-free logic should be testable | Ranking and input cleaning live in a plain module covered by pytest, without downloading the model. | [`tests/`](tests/) |
 
 ## Architecture
 
@@ -75,7 +78,6 @@ flowchart LR
 - The model is trained on English text; other languages give unreliable scores.
 - Sarcasm and context outside the sentence are hard for any sentence-level classifier.
 - The first run downloads the model (a few hundred MB) and needs an internet connection.
-- `requirements.txt` is currently empty, so install the packages explicitly as shown below.
 
 </details>
 
@@ -86,18 +88,28 @@ git clone https://github.com/Lingu17/Emotion-detiction-using-Text.git
 cd Emotion-detiction-using-Text
 python -m venv venv
 source venv/bin/activate          # Windows: venv\Scripts\activate
-pip install streamlit transformers torch pandas altair
+pip install -r requirements.txt
 streamlit run emotion_app.py
 ```
 
 Streamlit opens the app at [http://localhost:8501](http://localhost:8501).
 
+**Run the tests** (no model download needed):
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest
+```
+
 ## Project map
 
 ```text
 Emotion-detiction-using-Text/
-├── emotion_app.py      Streamlit UI, cached model, scoring and charts
-└── requirements.txt    (empty; see Run locally for the packages)
+├── emotion_app.py          Streamlit UI, cached model, table and chart
+├── emotion_core.py         Prediction normalizing, ranking, input cleaning
+├── tests/                  pytest suite for emotion_core
+├── requirements.txt        Runtime dependencies
+└── requirements-dev.txt    Test dependencies
 ```
 
 ## Creator
